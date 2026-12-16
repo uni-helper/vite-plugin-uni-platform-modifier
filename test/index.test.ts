@@ -20,6 +20,29 @@ describe('plugin', () => {
     expect(transform('const x = 1', '/project/src/main.ts')).toBeUndefined()
   })
 
+  it.each(['vue', 'nvue', 'uvue'])('should transform .%s files', (ext) => {
+    const plugin = VitePluginUniPlatformModifier()
+    const transform = plugin.transform as (code: string, id: string) => { code?: string } | undefined
+
+    const result = transform('<template><view class.mp-weixin="mp-class" /></template>', `/project/src/page.${ext}`)
+
+    expect(result?.code).toContain('class="mp-class"')
+  })
+
+  it.each(['nuvue', 'uts'])('should skip .%s files', (ext) => {
+    const plugin = VitePluginUniPlatformModifier()
+    const transform = plugin.transform as (code: string, id: string) => unknown
+
+    expect(transform('<template><view class.mp-weixin="mp-class" /></template>', `/project/src/main.${ext}`)).toBeUndefined()
+  })
+
+  it('should skip files with a query string', () => {
+    const plugin = VitePluginUniPlatformModifier()
+    const transform = plugin.transform as (code: string, id: string) => unknown
+
+    expect(transform('<template><view class.mp-weixin="mp-class" /></template>', '/project/src/page.vue?vue&type=template')).toBeUndefined()
+  })
+
   it('should route warnings through the logger resolved by vite', () => {
     const plugin = VitePluginUniPlatformModifier()
     const resolvedLogger = { warn: vi.fn() }

@@ -35,3 +35,26 @@ exports[`context > should transform noDefault.vue 1`] = `
 </template>
 "
 `;
+
+exports[`context > should transform vapor.uvue 1`] = `
+"<template>
+  <view  class="mp-class">
+    <text  v-text="'platform'" />
+    <button  :disabled="true">
+      <text  class="default-class">label</text>
+    </button>
+  </view>
+  <button  @click="onDefaultClick" />
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const count = ref<number>(0)
+const onH5Click = () => {}
+const onDefaultClick = () => {
+  count.value += 1
+}
+</script>
+"
+`;

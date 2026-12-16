@@ -1,0 +1,19 @@
+<template>
+  <view class.mp-weixin="mp-class" class="default-class">
+    <text v-text.mp-weixin="'platform'" v-text="'default'" />
+    <button :disabled.mp-weixin="true" :disabled="false">
+      <text class.h5="h5-class" class="default-class">label</text>
+    </button>
+  </view>
+  <button @click.h5="onH5Click" @click="onDefaultClick" />
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const count = ref<number>(0)
+const onH5Click = () => {}
+const onDefaultClick = () => {
+  count.value += 1
+}
+</script>

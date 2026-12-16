@@ -7,7 +7,8 @@ import { getRootTemplate, transformProps } from './utils'
 export class Context {
   filter: (id: unknown) => boolean
   constructor() {
-    this.filter = createFilter('**/*.?(nu)vue')
+    // 接受 .vue、.nvue 和 .uvue。.uts 不匹配，因此插件不改写 UTS 文件。
+    this.filter = createFilter('**/*.{vue,nvue,uvue}')
   }
 
   transform(code: string, id: string): {

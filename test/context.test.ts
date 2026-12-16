@@ -32,7 +32,7 @@ describe('context', async () => {
   })
 
   const cwd = resolve(__dirname, './fixtures')
-  const files = await fg('*.vue', {
+  const files = await fg('*.{vue,nvue,uvue}', {
     cwd,
     absolute: true,
   })
