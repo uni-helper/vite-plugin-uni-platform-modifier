@@ -24,11 +24,13 @@
 
 ## 简介
 
-为 uni-app 项目的模板属性与指令提供平台修饰符：同一个属性可以按平台写多份取值（`class.h5`、`@click.mp-weixin`、`v-text.app` 等）。插件在编译期按当前平台（`process.env.UNI_PLATFORM`）为每组属性保留匹配的那份。没有平台匹配时，插件保留默认值。
+本插件为 uni-app 模板的属性与指令提供平台修饰符。你可以在同一个属性上按平台写多份取值，例如 `class.h5`、`@click.mp-weixin` 和 `v-text.app`。
 
-插件处理 `.vue`、`.nvue` 和 `.uvue` 文件。插件不处理 `.uts` 文件。uni-app x 的支持范围是蒸汽模式（vapor）和 TS/JS 脚本。VDOM 模式和 UTS 不在支持范围内。
+编译时，插件读取当前平台（`UNI_PLATFORM`）。插件为每组属性保留匹配的一份。没有平台匹配时，插件保留默认值。
 
-插件基于 `@vue/compiler-dom` 的模板 AST 定位属性。插件用 `magic-string` 改写源码并生成 sourcemap。
+插件处理 `.vue`、`.nvue` 和 `.uvue` 文件。插件不处理 `.uts` 文件。uni-app x 支持蒸汽模式（vapor）和 TS/JS 脚本。插件不支持 uni-app x VDOM 模式和 UTS。
+
+插件使用 `@vue/compiler-dom` 解析模板。插件使用 `magic-string` 改写源码，并生成 sourcemap。
 
 ## 安装
 
@@ -36,16 +38,16 @@
 pnpm i -D @uni-helper/vite-plugin-uni-platform-modifier
 ```
 
-插件 peer 依赖 `vite ^5.0.0`。
+本插件要求 Vite 5。peer 依赖为 `vite ^5.0.0`。
 
 ## 使用
 
 ### 配置
 
 ```ts
+// vite.config.ts
 import Uni from '@dcloudio/vite-plugin-uni'
 import UniPlatformModifier from '@uni-helper/vite-plugin-uni-platform-modifier'
-// vite.config.ts
 import { defineConfig } from 'vite'
 
 export default defineConfig({
@@ -53,13 +55,13 @@ export default defineConfig({
 })
 ```
 
-也提供命名导出，两种引入方式等价：
+插件也提供命名导出。两种引入方式等价：
 
 ```ts
 import { VitePluginUniPlatformModifier } from '@uni-helper/vite-plugin-uni-platform-modifier'
 ```
 
-> 自 0.2.0 起，插件工厂函数更名为 `VitePluginUniPlatformModifier`（旧名 `VitePluginUniPlatformVOnModifier` 系笔误，已移除）。
+> 自 0.2.0 起，插件工厂函数名为 `VitePluginUniPlatformModifier`。旧名 `VitePluginUniPlatformVOnModifier` 是笔误，已移除。
 
 ### 编写代码
 
@@ -115,13 +117,22 @@ import { VitePluginUniPlatformModifier } from '@uni-helper/vite-plugin-uni-platf
 
 ### uni-app x
 
-插件处理 uni-app x 项目的 `.uvue` 文件。推荐使用 `<script setup lang="ts">`。在蒸汽模式下，省略 `lang` 时使用全局配置的默认值（HBuilderX 5.31+ 默认为 `ts`）。插件只改写 `<template>` 中的属性，不改写 `<script>` 和 `<style>`。
+插件处理 uni-app x 项目的 `.uvue` 文件。推荐使用 `<script setup lang="ts">`。
 
-uni-app x 的 App 构建使用 `UNI_PLATFORM=app`。Android、iOS 和 HarmonyOS 的值写在 `UNI_APP_PLATFORM`（`android`、`ios`、`harmony`）或 `UNI_UTS_PLATFORM`（`app-android`、`app-ios`、`app-harmony`）中。因此 `class.app`、`class.app-android` 等修饰符可以正常工作。
+在蒸汽模式下，如果省略 `lang`，插件使用全局配置的默认值。HBuilderX 5.31 及更高版本默认使用 `ts`。
+
+插件只改写 `<template>` 中的属性。插件不改写 `<script>` 和 `<style>` 的内容。
+
+uni-app x 的 App 构建使用 `UNI_PLATFORM=app`。子平台的值写在以下环境变量中：
+
+- `UNI_APP_PLATFORM`：`android`、`ios` 或 `harmony`。
+- `UNI_UTS_PLATFORM`：`app-android`、`app-ios` 或 `app-harmony`。
+
+因此，`class.app` 和 `class.app-android` 等修饰符可以正常工作。
 
 ### 支持的修饰符
 
-可用的修饰符集合来自 [`@uni-helper/uni-env`](https://github.com/uni-helper/uni-env) 导出的 `builtInPlatforms`，以实际安装的版本为准：
+可用平台名来自 [`@uni-helper/uni-env`](https://github.com/uni-helper/uni-env) 导出的 `builtInPlatforms`。请以实际安装的版本为准：
 
 ```js
 [
@@ -149,11 +160,20 @@ uni-app x 的 App 构建使用 `UNI_PLATFORM=app`。Android、iOS 和 HarmonyOS 
 ]
 ```
 
-匹配依据是当前构建的平台标识。插件读取 `UNI_PLATFORM`，同时读取 App 子平台的 `UNI_APP_PLATFORM`、`UNI_UTS_PLATFORM` 和快应用子平台的 `UNI_SUB_PLATFORM`。`h5` 和 `web` 是同一个浏览器目标，写任意一个都会生效。其余平台名按值精确匹配。同一属性命中多个当前平台修饰符时，插件使用第一个修饰符，并在构建时输出警告。
+插件按当前构建的环境变量选择平台：
+
+- `UNI_PLATFORM`：当前平台。
+- `UNI_APP_PLATFORM`：uni-app x App 子平台。
+- `UNI_UTS_PLATFORM`：uni-app x App UTS 平台。
+- `UNI_SUB_PLATFORM`：快应用子平台。
+
+`h5` 和 `web` 表示同一个浏览器目标。写任意一个都会生效。其余平台名必须精确匹配。
+
+同一属性匹配多个当前平台修饰符时，插件使用第一个修饰符，并输出构建警告。
 
 ## 参与贡献
 
-欢迎提交 [Issue](https://github.com/uni-helper/vite-plugin-uni-platform-modifier/issues) 与 Pull Request，开发流程见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+欢迎提交 [Issue](https://github.com/uni-helper/vite-plugin-uni-platform-modifier/issues) 和 Pull Request。开发流程见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ## 许可证
 
