@@ -24,7 +24,11 @@
 
 ## 简介
 
-为 uni-app 项目的模板属性与指令提供平台修饰符：同一个属性可以按平台写多份取值（`class.h5`、`@click.mp-weixin`、`v-text.app`……），插件在编译期按当前平台（`process.env.UNI_PLATFORM`）为每组属性保留匹配的那份，没有平台匹配时保留默认值。只处理 `.vue` 和 `.nuvue` 文件，基于 `@vue/compiler-dom` 的模板 AST 定位属性，用 `magic-string` 改写源码并生成 sourcemap。
+为 uni-app 项目的模板属性与指令提供平台修饰符：同一个属性可以按平台写多份取值（`class.h5`、`@click.mp-weixin`、`v-text.app` 等）。插件在编译期按当前平台（`process.env.UNI_PLATFORM`）为每组属性保留匹配的那份。没有平台匹配时，插件保留默认值。
+
+插件处理 `.vue`、`.nvue` 和 `.uvue` 文件。插件不处理 `.uts` 文件。uni-app x 的支持范围是蒸汽模式（vapor）和 TS/JS 脚本。VDOM 模式和 UTS 不在支持范围内。
+
+插件基于 `@vue/compiler-dom` 的模板 AST 定位属性。插件用 `magic-string` 改写源码并生成 sourcemap。
 
 ## 安装
 
@@ -109,6 +113,12 @@ import { VitePluginUniPlatformModifier } from '@uni-helper/vite-plugin-uni-platf
 ```
 </details>
 
+### uni-app x
+
+插件处理 uni-app x 项目的 `.uvue` 文件。推荐使用 `<script setup lang="ts">`。在蒸汽模式下，省略 `lang` 时使用全局配置的默认值（HBuilderX 5.31+ 默认为 `ts`）。插件只改写 `<template>` 中的属性，不改写 `<script>` 和 `<style>`。
+
+uni-app x 的 App 构建使用 `UNI_PLATFORM=app`。Android、iOS 和 HarmonyOS 的值写在 `UNI_APP_PLATFORM`（`android`、`ios`、`harmony`）或 `UNI_UTS_PLATFORM`（`app-android`、`app-ios`、`app-harmony`）中。因此 `class.app`、`class.app-android` 等修饰符可以正常工作。
+
 ### 支持的修饰符
 
 可用的修饰符集合来自 [`@uni-helper/uni-env`](https://github.com/uni-helper/uni-env) 导出的 `builtInPlatforms`，以实际安装的版本为准：
@@ -139,7 +149,7 @@ import { VitePluginUniPlatformModifier } from '@uni-helper/vite-plugin-uni-platf
 ]
 ```
 
-匹配依据是当前构建的平台标识：`UNI_PLATFORM`；App 端还会参考 `UNI_APP_PLATFORM`/`UNI_UTS_PLATFORM`，快应用参考 `UNI_SUB_PLATFORM`。`h5` 与 `web` 视为同一个浏览器目标，写任意一个都会生效；其余平台名按值精确匹配。同一属性命中多个当前平台修饰符时，使用第一个并在构建时输出警告。
+匹配依据是当前构建的平台标识。插件读取 `UNI_PLATFORM`，同时读取 App 子平台的 `UNI_APP_PLATFORM`、`UNI_UTS_PLATFORM` 和快应用子平台的 `UNI_SUB_PLATFORM`。`h5` 和 `web` 是同一个浏览器目标，写任意一个都会生效。其余平台名按值精确匹配。同一属性命中多个当前平台修饰符时，插件使用第一个修饰符，并在构建时输出警告。
 
 ## 参与贡献
 

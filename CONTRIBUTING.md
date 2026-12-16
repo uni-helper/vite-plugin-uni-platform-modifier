@@ -53,12 +53,14 @@ pnpm -C playground dev:mp-weixin
 test/
 ├── index.test.ts     插件入口与 hasMultiplePlatformProps 的单元测试
 ├── utils.test.ts     src/utils.ts 各工具函数的单元测试
-├── context.test.ts   transform 端到端测试：遍历 fixtures/*.vue 生成快照
-├── fixtures/         模板样例（*.vue）
+├── context.test.ts   transform 端到端测试：遍历 fixtures/*.{vue,nvue,uvue} 生成快照
+├── fixtures/         模板样例（*.vue、*.nvue、*.uvue 均可）
 └── __snapshots__/    快照文件
 ```
 
 三个测试文件都通过 `vi.mock` 固定 `@uni-helper/uni-env`（platform 固定为 mp-weixin），测试结果与真实 `UNI_PLATFORM` 无关。插件输出变化导致快照失败时，先确认新输出正确，再运行 `pnpm test -u` 更新快照。
+
+插件支持 `.vue`、`.nvue` 和 `.uvue` 文件。插件不处理 `.uts` 文件。uni-app x 的支持范围是蒸汽模式（vapor）和 TS/JS 脚本。VDOM 模式和 UTS 不在支持范围内。
 
 ## 项目结构
 
