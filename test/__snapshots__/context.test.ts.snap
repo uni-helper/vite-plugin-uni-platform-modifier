@@ -12,6 +12,16 @@ exports[`context > should transform directiveNested.vue 1`] = `
 "
 `;
 
+exports[`context > should transform edgeAttr.vue 1`] = `
+"<template>
+  <view  class = "mp-class">
+    <view :[obj.mp-weixin.value]="bound" />
+    <button @click.stop="onClick" />
+  </view>
+</template>
+"
+`;
+
 exports[`context > should transform fullAttr.vue 1`] = `
 "<template>
   <div  is-link="true"  />

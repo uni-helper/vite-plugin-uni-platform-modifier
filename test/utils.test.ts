@@ -132,6 +132,20 @@ describe('groupPropsByName', () => {
       prop1: [{ name: 'prop1', value: 'value1' }],
     })
   })
+
+  it('should handle prototype property names', () => {
+    const location = {
+      start: { line: 1, column: 1, offset: 0 },
+      end: { line: 1, column: 1, offset: 0 },
+    }
+    const constructorProp: Prop = { ...location, source: 'constructor="x"', name: 'constructor', modifiers: [] }
+    const protoProp: Prop = { ...location, source: '__proto__="y"', name: '__proto__', modifiers: [] }
+
+    const result = groupPropsByName([constructorProp, protoProp])
+
+    expect(result.constructor).toEqual([constructorProp])
+    expect(Object.getOwnPropertyDescriptor(result, '__proto__')?.value).toEqual([protoProp])
+  })
 })
 
 describe('hasMultiplePlatformProps', () => {
@@ -237,5 +251,17 @@ describe('computedPropSource', () => {
 
   it('should keep a non-platform modifier that starts with the web platform name', () => {
     expect(computedPropSource('attr.webview.web="v"')).toBe('attr.webview="v"')
+  })
+
+  it('should keep whitespace before the equals sign', () => {
+    expect(computedPropSource('class.h5 = "h5-class"')).toBe('class = "h5-class"')
+  })
+
+  it('should keep dots inside a dynamic argument', () => {
+    expect(computedPropSource(':[obj.h5.value].h5="x"')).toBe(':[obj.h5.value]="x"')
+  })
+
+  it('should keep non-platform event modifiers after a platform modifier', () => {
+    expect(computedPropSource('@click.h5.stop="onClick"')).toBe('@click.stop="onClick"')
   })
 })

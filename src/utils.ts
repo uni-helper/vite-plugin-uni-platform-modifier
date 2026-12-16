@@ -13,8 +13,9 @@ export interface NormalizedProp extends SourceLocation {
 
 export type Prop = NormalizedProp
 
-// 缺省 logger 只兜底单测和直接调用 utils 的场景；插件运行时由 configResolved 换成 vite 解析后的实例，
-// 用户的 logLevel / customLogger 才能生效。多个 vite 实例共存时后解析的会覆盖前者。
+// 缺省 logger 只用于单测和直接调用 utils.ts 的场景。
+// 插件运行时，configResolved 会替换为 Vite 解析后的实例，使用户的 logLevel 和 customLogger 生效。
+// 多个 Vite 实例共存时，后解析的实例覆盖前一个实例。
 let loggerInstance: Logger = createLogger()
 
 export function setLogger(next: Logger): void {
@@ -28,7 +29,7 @@ export const logger = {
   },
 }
 
-// builtInPlatforms 的元素类型是平台字面量联合，对 string 查成员用 Set 避免 any 断言
+// builtInPlatforms 的元素类型是平台字面量联合类型。检查 string 成员时使用 Set，避免 any 断言。
 const builtInPlatformSet = new Set<string>(builtInPlatforms)
 
 export interface PlatformEnv {
@@ -39,11 +40,12 @@ export interface PlatformEnv {
 }
 
 /**
- * 收集当前构建实际对应的平台标识。
+ * 收集当前构建的平台标识。
  *
- * uni-app x 的 App 构建里 `UNI_PLATFORM` 是 `app`，android/ios 写在
- * `UNI_APP_PLATFORM`/`UNI_UTS_PLATFORM`；快应用子平台写在 `UNI_SUB_PLATFORM`。
- * 只看 `UNI_PLATFORM` 会把这些修饰符当成其它平台删掉。
+ * uni-app x 的 App 构建使用 `UNI_PLATFORM=app`。
+ * Android、iOS 和 HarmonyOS 写在 `UNI_APP_PLATFORM` 或 `UNI_UTS_PLATFORM` 中。
+ * 快应用子平台写在 `UNI_SUB_PLATFORM` 中。
+ * 只读取 `UNI_PLATFORM` 会删除这些子平台的修饰符。
  */
 export function createActivePlatforms(env: PlatformEnv): Set<string> {
   const active = new Set<string>()
@@ -98,10 +100,15 @@ export function getRootTemplate(ast: RootNode): ParentNode | undefined {
 }
 
 export function groupPropsByName(props: Prop[]): Record<string, Prop[]> {
-  return props.reduce<Record<string, Prop[]>>((acc, cur) => {
-    acc[cur.name] = acc[cur.name] ? [...acc[cur.name], cur] : [cur]
-    return acc
-  }, {})
+  const groups = new Map<string, Prop[]>()
+  props.forEach((prop) => {
+    const group = groups.get(prop.name)
+    if (group)
+      group.push(prop)
+    else
+      groups.set(prop.name, [prop])
+  })
+  return Object.fromEntries(groups)
 }
 
 function warnForMultipleProps(props: Prop[], id: string, reason: string): void {
@@ -120,14 +127,32 @@ export function hasMultipleDefaultProps(props: Prop[], id: string): void {
   warnForMultipleProps(props, id, '存在多个默认值')
 }
 
-// 平台修饰符只会出现在点分段的末尾；前瞻防止误删以平台名开头但不是平台的段（如 `.h5x`、`.webview`），以及互为前缀的平台名（`app` vs `app-plus`）
-const platformModifierRegex = new RegExp(`\\.(?:${builtInPlatforms.join('|')})(?=\\.|$)`, 'g')
+// 只删除属性名中的独立平台段。保留动态参数 `[...]` 内的点和属性名末尾空白。
+function stripPlatformModifiers(source: string): string {
+  const trailingWhitespace = source.match(/\s*$/)?.[0] ?? ''
+  const name = source.slice(0, source.length - trailingWhitespace.length)
+  const segments: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i <= name.length; i++) {
+    const char = name[i]
+    if (char === '[')
+      depth += 1
+    else if (char === ']')
+      depth = Math.max(0, depth - 1)
+    if (i === name.length || (char === '.' && depth === 0)) {
+      segments.push(name.slice(start, i))
+      start = i + 1
+    }
+  }
+  return `${segments.filter((segment, index) => index === 0 || !builtInPlatformSet.has(segment)).join('.')}${trailingWhitespace}`
+}
 
 export function computedPropSource(platformSource = '', defaultSource: string = ''): string {
   let source = defaultSource
   if (platformSource) {
     const [attr, ...value] = platformSource.split('=')
-    source = `${attr.replace(platformModifierRegex, '')}${value.length ? '=' : ''}${value.join('=')}`
+    source = `${stripPlatformModifiers(attr)}${value.length ? '=' : ''}${value.join('=')}`
   }
   return source
 }
